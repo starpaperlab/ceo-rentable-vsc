@@ -28,36 +28,8 @@ export function crmEnvelope(item, sourceKey) {
     },
   };
 }
-function htmlEscape(s) {
-  return `${s ?? ""}`.replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ],
-  );
-}
-export function diagnosticEmail(lead) {
-  const d = lead.diagnostic_result;
-  const url = new URL("https://app.ceorentable.com/checkout");
-  url.searchParams.set("plan", "monthly");
-  url.searchParams.set("diagnostic_id", lead.capture_id);
-  for (const k of [
-    "utm_source",
-    "utm_medium",
-    "utm_campaign",
-    "utm_content",
-    "utm_term",
-  ])
-    if (lead.attribution?.[k]) url.searchParams.set(k, lead.attribution[k]);
-  const text = `Hola ${lead.name},\n\n${d.diagnosis}\n\n${d.profitability}\n${d.cashflow}\n\n${d.recommendations.join("\n")}\n\nPuedes comenzar la prueba de 10 días revisando las condiciones y confirmando la activación en CEO Rentable: ${url}\n\nEste diagnóstico se basa en tus respuestas, no acredita ingresos ni sustituye una revisión financiera.\nPreferencias de comunicaciones: https://app.ceorentable.com/api/commercial-unsubscribe?token=${lead.unsubscribe_token}`;
-  return {
-    to: lead.email,
-    subject: `${lead.is_test?"[PRUEBA] ":""}Tu diagnóstico CEO Rentable y próximos pasos`,
-    text,
-    html: `<div style="font-family:Arial;max-width:640px;margin:auto;line-height:1.7"><h1>Tu diagnóstico CEO Rentable</h1><p>${htmlEscape(text).replaceAll("\n", "<br>")}</p><a href="${htmlEscape(url.href)}">Revisar y comenzar mi prueba de 10 días</a></div>`,
-  };
-}
+import { diagnosticEmail } from "./diagnosticEmailTemplate.js";
+export { diagnosticEmail };
 export async function runCommercialDeliveryBatch({
   client = serviceClient(),
   env = process.env,
