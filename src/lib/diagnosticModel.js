@@ -1,3 +1,4 @@
+import { diagnosticProfile } from "./diagnosticGuidance.js";
 // Existing CEO Score weights, evaluated deterministically from the eight declared answers.
 export function diagnosticScore(a) {
   return (
@@ -13,7 +14,8 @@ export function diagnosticResult(a) {
   const score = diagnosticScore(a),
     classification =
       score < 40 ? "Crítico" : score < 70 ? "Inestable" : "Saludable";
-  const recommendations = [];
+  const profile = diagnosticProfile(a);
+  const recommendations = [profile.first_action, profile.next_action];
   if (!a.knows_margin)
     recommendations.push(
       "Calcula el margen de tus productos o servicios con sus costos reales.",
@@ -37,6 +39,8 @@ export function diagnosticResult(a) {
     success: true,
     fallback: false,
     method: "ceo_score_rules_v1",
+    guidance_version: "diagnostic_profile_v2",
+    profile,
     score,
     classification,
     diagnosis: `Tu CEO Score es ${score}/100 (${classification}), calculado con las respuestas que declaraste. Este indicador de control financiero no es una medición de ingresos o ganancias ni una calificación comercial.`,
