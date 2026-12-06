@@ -171,9 +171,27 @@ function DiagnosisBlock({ diagnosis }) {
   )
 }
 
+function PersonalizedSummary({ profile }) {
+  if (!profile) return null
+  return <div className="space-y-4">
+    <div className="p-4 bg-pink-50 border border-pink-100 rounded-2xl">
+      <p className="text-xs font-semibold text-[#D45387] uppercase tracking-widest mb-2">Tu prioridad de mejora</p>
+      {profile.sector_label && <p className="text-xs text-slate-500 mb-1">{profile.sector_label}</p>}
+      <h3 className="text-lg font-bold text-slate-950 mb-2">{profile.title}</h3>
+      <p className="text-sm text-slate-700 leading-relaxed">{profile.summary}</p>
+    </div>
+    <div className="p-4 bg-emerald-50 border border-emerald-100 rounded-2xl">
+      <h3 className="text-sm font-bold text-emerald-700 mb-2">Tu primera acción</h3>
+      <p className="text-sm text-slate-700 leading-relaxed">{profile.first_action}</p>
+      <p className="mt-2 text-xs text-slate-600 leading-relaxed">{profile.example}</p>
+    </div>
+  </div>
+}
+
 function PremiumBlocks({ analysis }) {
   return (
     <div className="space-y-4">
+      <PersonalizedSummary profile={analysis.profile} />
       <div className="p-4 bg-emerald-50 border border-emerald-100 rounded-2xl">
         <h3 className="text-sm font-bold text-emerald-700 mb-2">💰 Rentabilidad</h3>
         <p className="text-sm text-slate-700 leading-relaxed">{analysis.profitability}</p>
@@ -245,8 +263,8 @@ export default function Diagnostico() {
     setStep(1)
 
     setLoadingAnalysis(true)
-    const geminiAnalysis = diagnosticResult(newAnswers)
-    setAnalysis(geminiAnalysis)
+    const result = diagnosticResult(newAnswers)
+    setAnalysis(result)
     setLoadingAnalysis(false)
   }
 
@@ -364,10 +382,10 @@ export default function Diagnostico() {
                     <Zap className="h-3 w-3" /> Diagnóstico gratuito · 3 minutos
                   </div>
                   <h1 className="text-2xl sm:text-3xl font-black text-slate-950 leading-tight">
-                    Descubre si tu negocio
+                    Descubre qué necesita
                     <br />
                     <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#D45387] to-[#7C3AED]">
-                      realmente está ganando dinero
+                      mejorar tu negocio
                     </span>
                   </h1>
                   <p className="text-slate-500 text-sm mt-3">Responde 10 preguntas y obtén tu CEO Score™ gratis.</p>
@@ -459,7 +477,7 @@ export default function Diagnostico() {
                       <div className="w-full max-w-sm text-center">
                         <Lock className="h-6 w-6 text-[#D45387] mx-auto mb-3" />
                         <h3 className="text-base sm:text-lg font-black text-slate-950 mb-2 leading-snug">
-                          Tu diagnóstico completo está listo.
+                          Tu plan personalizado está listo.
                         </h3>
                         <p className="text-slate-500 text-xs sm:text-sm mb-5 leading-relaxed">
                           Identifica tu principal oportunidad de mejora y los primeros pasos para trabajarla.
@@ -480,7 +498,7 @@ export default function Diagnostico() {
                             className="bg-white border-slate-200 text-slate-950 placeholder:text-slate-400 h-12 rounded-xl"
                             onKeyDown={(e) => e.key === 'Enter' && handleCapture()}
                           />
-                          {import.meta.env.VITE_COMMERCIAL_JOURNEY_ENABLED==='true'&&<><p className="text-xs text-slate-600">Al continuar solicitas guardar y recibir tu diagnóstico por correo, con la invitación a la prueba de 10 días. <a href="/privacidad" className="underline">Privacidad</a>.</p><label className="flex items-start gap-2 text-left text-sm text-slate-600"><input type="checkbox" checked={promotionalConsent} onChange={e=>setPromotionalConsent(e.target.checked)}/>Quiero recibir el acompañamiento opcional. Puedo darme de baja.</label></>}
+                          {import.meta.env.VITE_COMMERCIAL_JOURNEY_ENABLED==='true'&&<><p className="text-xs text-slate-600">Al continuar solicitas guardar y recibir tu diagnóstico por correo, que actualmente incluye información sobre la prueba de 10 días. <a href="/privacidad" className="underline">Privacidad</a>.</p><label className="flex items-start gap-2 text-left text-sm text-slate-600"><input type="checkbox" checked={promotionalConsent} onChange={e=>setPromotionalConsent(e.target.checked)}/>Quiero recibir consejos personalizados y una invitación a probar CEO Rentable. Puedo darme de baja.</label></>}
                           <Button
                             className="w-full h-12 text-base font-bold bg-[#D45387] hover:bg-[#C24578] text-white border-0 rounded-xl"
                             onClick={handleCapture}
@@ -489,7 +507,7 @@ export default function Diagnostico() {
                             {saving ? 'Un momento...' : 'Desbloquear mi diagnóstico'} <ArrowRight className="h-4 w-4 ml-1" />
                           </Button>
                           {captureError && <p role="alert" className="text-center text-sm text-red-600">{captureError}</p>}
-                          <p className="text-center text-xs text-slate-400">Sin spam. Solo resultados.</p>
+                          <p className="text-center text-xs text-slate-400">Tu información se utiliza para preparar tu diagnóstico.</p>
                         </div>
                       </div>
                     </div>
@@ -519,7 +537,7 @@ export default function Diagnostico() {
               {analysis && (
                 <div className="space-y-4">
                   <DiagnosisBlock diagnosis={analysis.diagnosis} />
-                  <PremiumBlocks analysis={analysis} />
+                  <PersonalizedSummary profile={analysis.profile} />
                 </div>
               )}
 
