@@ -55,18 +55,18 @@ try {
  await spa('/register');await page.getByRole('heading',{name:/CEO Rentable|Bienvenid|Crear|Iniciar|cuenta/i}).first().waitFor();
  assert.ok(await count('PageView')>=2);assert.equal(await count('CompleteRegistration'),0);assert.equal(await count('StartTrial'),0);assert.equal(await count('Purchase'),0);
  const beforeDiagnostic=await count('PageView');
- await spa('/diagnostico?utm_source=facebook&utm_medium=paid_social&utm_campaign=fixture-campaign');await page.getByText('Pregunta 1 de 8',{exact:true}).waitFor();
+ await spa('/diagnostico?utm_source=facebook&utm_medium=paid_social&utm_campaign=fixture-campaign');await page.getByText('Pregunta 1 de 10',{exact:true}).waitFor();
  assert.equal(await count('PageView'),beforeDiagnostic+1);assert.equal(await count('Lead'),0);
- for(let q=1;q<=8;q++){
-  await page.getByText(`Pregunta ${q} de 8`,{exact:true}).waitFor();
+ for(let q=1;q<=10;q++){
+  await page.getByText(`Pregunta ${q} de 10`,{exact:true}).waitFor();
   await page.locator('.space-y-3.mt-4 button').first().click();
-  if(q<8)await page.getByText(`Pregunta ${q+1} de 8`,{exact:true}).waitFor();
+  if(q<10)await page.getByText(`Pregunta ${q+1} de 10`,{exact:true}).waitFor();
  }
  await page.getByPlaceholder('Tu nombre').fill('Prueba local');await page.getByPlaceholder('Tu email').fill('fixture@example.invalid');
  await page.getByRole('button',{name:/Desbloquear mi diagnóstico/}).click();
  await page.getByRole('alert').filter({hasText:'No pudimos guardar'}).waitFor();assert.equal(await count('Lead'),0);
  failLead=false;await page.getByRole('button',{name:/Desbloquear mi diagnóstico/}).click();
- await page.waitForFunction(()=>window.__metaCalls.some(c=>c[2]==='Lead'));assert.equal(await count('Lead'),1);assert.equal(leadAttempts,2);assert.equal(captureRequests[0].capture_id,captureRequests[1].capture_id);assert.equal(captureRequests[1].attribution.utm_campaign,'fixture-campaign');assert.equal(captureRequests[1].promotional_consent,false);await page.getByText('Diagnóstico de prueba guardado; correo preparado sin enviar.',{exact:true}).waitFor();
+ await page.waitForFunction(()=>window.__metaCalls.some(c=>c[2]==='Lead'));assert.equal(await count('Lead'),1);assert.equal(leadAttempts,2);assert.equal(captureRequests[0].capture_id,captureRequests[1].capture_id);assert.equal(captureRequests[1].attribution.utm_campaign,'fixture-campaign');assert.equal(captureRequests[1].promotional_consent,false);assert.equal(captureRequests[1].answers.sector,'reposteria');assert.equal(captureRequests[1].answers.main_problem,'ventas');assert.equal(captureRequests[1].answers.specific_pain,'clientes');await page.getByText('Diagnóstico de prueba guardado; correo preparado sin enviar.',{exact:true}).waitFor();
  await spa('/payment-success?provider=paypal&order_id=FORGED-TEST&plan=monthly');
  await page.getByText('No pudimos validar tu sesión. Inicia sesión nuevamente para continuar.',{exact:true}).waitFor();
  assert.equal(await count('Purchase'),0);assert.equal(await count('StartTrial'),0);
