@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { createHmac } from "node:crypto";
 import { z } from "zod";
+import { validProfile } from "../src/lib/diagnosticSegments.js";
 import { diagnosticResult } from "../src/lib/diagnosticModel.js";
 export const attributionSchema = z
   .object({
@@ -25,6 +26,8 @@ export const attributionSchema = z
   });
 const answers = z
   .object({
+    sector: z.string().max(40).optional(),
+    specific_pain: z.string().max(40).optional(),
     business_type: z.enum(["productos", "servicios", "ambos"]),
     monthly_sales: z.enum(["under_30k", "30k_120k", "120k_300k", "over_300k"]),
     client_volume: z.enum(["under_10", "10_50", "51_200", "over_200"]),
@@ -40,7 +43,7 @@ const answers = z
       "flujo_caja",
     ]),
   })
-  .strict();
+  .strict().refine(validProfile, {message:"Perfil de diagnóstico inválido"});
 export const diagnosticCaptureSchema = z
   .object({
     capture_id: z.string().uuid(),

@@ -1,0 +1,1 @@
+grant insert(sector,specific_pain) on public.leads to anon,authenticated; notify pgrst, 'reload schema';

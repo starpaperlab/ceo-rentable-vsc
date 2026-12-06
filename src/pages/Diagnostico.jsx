@@ -1,3 +1,4 @@
+import {SECTORS,painOptions} from '@/lib/diagnosticSegments';
 import {diagnosticResult} from '@/lib/diagnosticModel';
 import {captureAttribution,CAPTURE_KEY,journeyLink} from '@/lib/journeyAttribution';
 import React, { useRef, useState } from 'react'
@@ -31,7 +32,8 @@ const PROBLEM_SEGMENTS = {
   flujo_caja: 'PROBLEMA_FLUJO_CAJA',
 }
 
-const QUESTIONS = [
+const BASE_QUESTIONS = [
+  { id: 'sector', text: '¿A qué se dedica tu negocio?', type: 'choice', options: SECTORS },
   {
     id: 'business_type',
     text: '¿Tu negocio vende principalmente?',
@@ -201,6 +203,7 @@ export default function Diagnostico() {
   const navigate = useNavigate()
   const [step, setStep] = useState(0) // 0=preguntas, 1=resultado parcial + captura, 2=resultado completo
   const [answers, setAnswers] = useState({})
+  const QUESTIONS = [...BASE_QUESTIONS, {id:'specific_pain',text:'¿Con cuál de estas situaciones te identificas más?',type:'choice',options:painOptions(answers.main_problem)}]
   const [qIndex, setQIndex] = useState(0)
   const [score, setScore] = useState(null)
   const [segments, setSegments] = useState(null)
@@ -273,6 +276,8 @@ export default function Diagnostico() {
       email: lead.email.trim(),
       source: leadSource,
       status: 'new',
+      sector: answers.sector,
+      specific_pain: answers.specific_pain,
       business_type: answers.business_type,
       monthly_sales: answers.monthly_sales,
       client_volume: answers.client_volume,
@@ -365,7 +370,7 @@ export default function Diagnostico() {
                       realmente está ganando dinero
                     </span>
                   </h1>
-                  <p className="text-slate-500 text-sm mt-3">Responde 8 preguntas y obtén tu CEO Score™ gratis.</p>
+                  <p className="text-slate-500 text-sm mt-3">Responde 10 preguntas y obtén tu CEO Score™ gratis.</p>
                 </div>
               )}
 
@@ -437,7 +442,7 @@ export default function Diagnostico() {
               {loadingAnalysis && (
                 <div className="flex items-center justify-center gap-2 p-4 bg-blue-50 border border-blue-100 rounded-2xl mb-6">
                   <Loader className="h-5 w-5 text-blue-600 animate-spin" />
-                  <p className="text-sm text-blue-700">Generando tu diagnóstico con IA...</p>
+                  <p className="text-sm text-blue-700">Preparando tu diagnóstico personalizado...</p>
                 </div>
               )}
 
@@ -457,7 +462,7 @@ export default function Diagnostico() {
                           Tu diagnóstico completo está listo.
                         </h3>
                         <p className="text-slate-500 text-xs sm:text-sm mb-5 leading-relaxed">
-                          Descubre cuánto dinero podrías estar perdiendo y qué hacer para corregirlo.
+                          Identifica tu principal oportunidad de mejora y los primeros pasos para trabajarla.
                         </p>
                         <div className="space-y-3">
                           <Input
