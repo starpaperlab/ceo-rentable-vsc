@@ -116,7 +116,9 @@ export async function runCommercialDeliveryBatch({
             code = "TEST_EMAIL_SUPPRESSED";
           } else if (env.DIAGNOSTIC_EMAIL_ENABLED !== "true")
             throw new Error("EMAIL_NOT_ENABLED");
-          else if (Date.now() - Date.parse(j.created_at) > 23 * 3600000)
+          else if (!item.lead.is_test && (!env.DIAGNOSTIC_EMAIL_NEW_LEADS_FROM || !Number.isFinite(Date.parse(env.DIAGNOSTIC_EMAIL_NEW_LEADS_FROM)) || Date.parse(item.lead.created_at || j.created_at) < Date.parse(env.DIAGNOSTIC_EMAIL_NEW_LEADS_FROM))) {
+            status = "skipped"; code = "HISTORICAL_LEAD_SUPPRESSED";
+          } else if (Date.now() - Date.parse(j.created_at) > 23 * 3600000)
             throw new Error("EMAIL_REVIEW_REQUIRED");
           else {
             const prepared = await client.rpc("ceo_prepare_delivery", {
