@@ -276,6 +276,8 @@ export default function Diagnostico() {
       email: lead.email.trim(),
       source: leadSource,
       status: 'new',
+      sector: answers.sector,
+      specific_pain: answers.specific_pain,
       business_type: answers.business_type,
       monthly_sales: answers.monthly_sales,
       client_volume: answers.client_volume,
