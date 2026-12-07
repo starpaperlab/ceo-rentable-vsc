@@ -28,36 +28,8 @@ export function crmEnvelope(item, sourceKey) {
     },
   };
 }
-function htmlEscape(s) {
-  return `${s ?? ""}`.replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ],
-  );
-}
-export function diagnosticEmail(lead) {
-  const d = lead.diagnostic_result;
-  const url = new URL("https://app.ceorentable.com/checkout");
-  url.searchParams.set("plan", "monthly");
-  url.searchParams.set("diagnostic_id", lead.capture_id);
-  for (const k of [
-    "utm_source",
-    "utm_medium",
-    "utm_campaign",
-    "utm_content",
-    "utm_term",
-  ])
-    if (lead.attribution?.[k]) url.searchParams.set(k, lead.attribution[k]);
-  const text = `Hola ${lead.name},\n\n${d.diagnosis}\n\n${d.profitability}\n${d.cashflow}\n\n${d.recommendations.join("\n")}\n\nPuedes comenzar la prueba de 10 días revisando las condiciones y confirmando la activación en CEO Rentable: ${url}\n\nEste diagnóstico se basa en tus respuestas, no acredita ingresos ni sustituye una revisión financiera.\nPreferencias de comunicaciones: https://app.ceorentable.com/api/commercial-unsubscribe?token=${lead.unsubscribe_token}`;
-  return {
-    to: lead.email,
-    subject: `${lead.is_test?"[PRUEBA] ":""}Tu diagnóstico CEO Rentable y próximos pasos`,
-    text,
-    html: `<div style="font-family:Arial;max-width:640px;margin:auto;line-height:1.7"><h1>Tu diagnóstico CEO Rentable</h1><p>${htmlEscape(text).replaceAll("\n", "<br>")}</p><a href="${htmlEscape(url.href)}">Revisar y comenzar mi prueba de 10 días</a></div>`,
-  };
-}
+import { diagnosticEmail } from "./diagnosticEmailTemplate.js";
+export { diagnosticEmail };
 export async function runCommercialDeliveryBatch({
   client = serviceClient(),
   env = process.env,
@@ -144,7 +116,9 @@ export async function runCommercialDeliveryBatch({
             code = "TEST_EMAIL_SUPPRESSED";
           } else if (env.DIAGNOSTIC_EMAIL_ENABLED !== "true")
             throw new Error("EMAIL_NOT_ENABLED");
-          else if (Date.now() - Date.parse(j.created_at) > 23 * 3600000)
+          else if (!item.lead.is_test && (!env.DIAGNOSTIC_EMAIL_NEW_LEADS_FROM || !Number.isFinite(Date.parse(env.DIAGNOSTIC_EMAIL_NEW_LEADS_FROM)) || Date.parse(item.lead.created_at || j.created_at) < Date.parse(env.DIAGNOSTIC_EMAIL_NEW_LEADS_FROM))) {
+            status = "skipped"; code = "HISTORICAL_LEAD_SUPPRESSED";
+          } else if (Date.now() - Date.parse(j.created_at) > 23 * 3600000)
             throw new Error("EMAIL_REVIEW_REQUIRED");
           else {
             const prepared = await client.rpc("ceo_prepare_delivery", {

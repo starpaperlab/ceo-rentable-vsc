@@ -498,7 +498,7 @@ export default function Diagnostico() {
                             className="bg-white border-slate-200 text-slate-950 placeholder:text-slate-400 h-12 rounded-xl"
                             onKeyDown={(e) => e.key === 'Enter' && handleCapture()}
                           />
-                          {import.meta.env.VITE_COMMERCIAL_JOURNEY_ENABLED==='true'&&<><p className="text-xs text-slate-600">Al continuar solicitas guardar y recibir tu diagnóstico por correo, que actualmente incluye información sobre la prueba de 10 días. <a href="/privacidad" className="underline">Privacidad</a>.</p><label className="flex items-start gap-2 text-left text-sm text-slate-600"><input type="checkbox" checked={promotionalConsent} onChange={e=>setPromotionalConsent(e.target.checked)}/>Quiero recibir consejos personalizados y una invitación a probar CEO Rentable. Puedo darme de baja.</label></>}
+                          {import.meta.env.VITE_COMMERCIAL_JOURNEY_ENABLED==='true'&&<><p className="text-xs text-slate-600">Al continuar solicitas guardar y recibir tu diagnóstico gratuito por correo. <a href="/privacidad" className="underline">Privacidad</a>.</p><label className="flex items-start gap-2 text-left text-sm text-slate-600"><input type="checkbox" checked={promotionalConsent} onChange={e=>setPromotionalConsent(e.target.checked)}/>Quiero recibir consejos personalizados y una invitación a probar CEO Rentable. Puedo darme de baja en cualquier momento.</label></>}
                           <Button
                             className="w-full h-12 text-base font-bold bg-[#D45387] hover:bg-[#C24578] text-white border-0 rounded-xl"
                             onClick={handleCapture}
