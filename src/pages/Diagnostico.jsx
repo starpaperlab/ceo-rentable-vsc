@@ -232,6 +232,7 @@ export default function Diagnostico() {
   const capturedEventId = useRef(null)
   const [captureError, setCaptureError] = useState('')
   const [promotionalConsent,setPromotionalConsent] = useState(false)
+  const [diagnosticConsent,setDiagnosticConsent] = useState(false)
   const [deliveryStatus,setDeliveryStatus] = useState(null)
   const requestId = useRef(globalThis.crypto.randomUUID())
 
@@ -268,7 +269,7 @@ export default function Diagnostico() {
   }
 
   const handleCapture = async () => {
-    if (captureInFlight.current || capturedEventId.current || !lead.name.trim() || !lead.email.trim()) return
+    if (!diagnosticConsent || captureInFlight.current || capturedEventId.current || !lead.name.trim() || !lead.email.trim()) return
     captureInFlight.current = true
     setSaving(true)
     setCaptureError('')
@@ -282,7 +283,7 @@ export default function Diagnostico() {
       try {
         const fingerprint=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(lead.email.trim().toLowerCase()+JSON.stringify(answers))))).map(v=>v.toString(16).padStart(2,'0')).join('')
         try{const pending=JSON.parse(sessionStorage.getItem('ceo_pending_diagnostic')||'null');if(pending?.fingerprint===fingerprint)requestId.current=pending.capture_id;sessionStorage.setItem('ceo_pending_diagnostic',JSON.stringify({fingerprint,capture_id:requestId.current}))}catch{/* Storage optional; in-page retries remain idempotent. */}
-        const response=await fetch('/api/diagnostic',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({capture_id:requestId.current,name:lead.name.trim(),email:lead.email.trim(),answers,attribution:captureAttribution(),email_requested:true,promotional_consent:promotionalConsent,is_test:false})})
+        const response=await fetch('/api/diagnostic',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({capture_id:requestId.current,name:lead.name.trim(),email:lead.email.trim(),answers,attribution:captureAttribution(),email_requested:diagnosticConsent,promotional_consent:promotionalConsent,is_test:false})})
         const saved=await response.json()
         if(!response.ok)error={message:saved.error}
         else {setAnalysis(saved.diagnostic);setDeliveryStatus(saved.delivery_status);try{sessionStorage.setItem(CAPTURE_KEY,saved.capture_id);sessionStorage.removeItem('ceo_pending_diagnostic')}catch{/* optional */}}
@@ -495,11 +496,12 @@ export default function Diagnostico() {
                             className="bg-white border-slate-200 text-slate-950 placeholder:text-slate-400 h-12 rounded-xl"
                             onKeyDown={(e) => e.key === 'Enter' && handleCapture()}
                           />
-                          {import.meta.env.VITE_COMMERCIAL_JOURNEY_ENABLED==='true'&&<><p className="text-xs text-slate-600">Al continuar solicitas guardar y recibir tu diagnóstico gratuito por correo. <a href="/privacidad" className="underline">Privacidad</a>.</p><label className="flex items-start gap-2 text-left text-sm text-slate-600"><input type="checkbox" checked={promotionalConsent} onChange={e=>setPromotionalConsent(e.target.checked)}/>Quiero recibir consejos personalizados y una invitación a probar CEO Rentable. Puedo darme de baja en cualquier momento.</label></>}
+                          <label className="flex items-start gap-2 text-left text-sm text-slate-600"><input type="checkbox" required checked={diagnosticConsent} onChange={e=>setDiagnosticConsent(e.target.checked)}/><span>He leído la <a href="/privacidad" className="underline" target="_blank" rel="noopener noreferrer">política de privacidad</a> y autorizo el tratamiento de mis datos para generar y recibir mi diagnóstico gratuito. <strong>(Obligatorio)</strong></span></label>
+                          {import.meta.env.VITE_COMMERCIAL_JOURNEY_ENABLED==='true'&&<label className="flex items-start gap-2 text-left text-sm text-slate-600"><input type="checkbox" checked={promotionalConsent} onChange={e=>setPromotionalConsent(e.target.checked)}/>Quiero recibir consejos personalizados y una invitación a probar CEO Rentable. Puedo darme de baja en cualquier momento. (Opcional)</label>}
                           <Button
                             className="w-full h-12 text-base font-bold bg-[#D45387] hover:bg-[#C24578] text-white border-0 rounded-xl"
                             onClick={handleCapture}
-                            disabled={!lead.name.trim() || !lead.email.trim() || saving}
+                            disabled={!diagnosticConsent || !lead.name.trim() || !lead.email.trim() || saving}
                           >
                             {saving ? 'Un momento...' : 'Desbloquear mi diagnóstico'} <ArrowRight className="h-4 w-4 ml-1" />
                           </Button>
