@@ -8,8 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { supabase } from '@/lib/supabase'
 import { getCeoScoreClassification } from '@/lib/geminiService'
-import { createMetaEventId, trackLead, trackContact, trackCustomEvent } from '@/lib/metaPixel'
-import { ENV_CONFIG } from '@/config/env'
+import { createMetaEventId, trackLead, trackCustomEvent } from '@/lib/metaPixel'
 import { ArrowRight, CheckCircle, XCircle, TrendingUp, Zap, Loader, MessageCircle, Lock } from 'lucide-react'
 
 const SALES_OPTIONS = [
@@ -334,19 +333,17 @@ export default function Diagnostico() {
 
   const handleWhatsApp = () => {
     const classification = getCeoScoreClassification(score)
-    const message = `Hola! Hice el diagnóstico CEO Score™ de CEO Rentable OS y obtuve ${score}/100 (${classification}). Quiero mejorar mi negocio 🚀`
-
-    trackContact({
-      content_name: 'diagnostico_whatsapp',
-      ceo_score: score,
-      classification,
-    })
-
-    window.open(
-      `https://wa.me/${ENV_CONFIG.whatsapp.number}?text=${encodeURIComponent(message)}`,
-      '_blank',
-      'noopener,noreferrer'
-    )
+    const profile = analysis?.profile
+    const message = [
+      'Mi diagnóstico CEO Score™ de CEO Rentable OS',
+      `Resultado: ${score}/100 (${classification})`,
+      profile?.sector_label ? `Sector: ${profile.sector_label}` : '',
+      profile?.title ? `Prioridad: ${profile.title}` : '',
+      profile?.summary || '',
+      profile?.first_action ? `Primer paso: ${profile.first_action}` : '',
+      'Haz tu diagnóstico: https://app.ceorentable.com/diagnostico',
+    ].filter(Boolean).join('\n\n')
+    window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer')
   }
 
   const handleTrialCTA = () => {
@@ -384,7 +381,7 @@ export default function Diagnostico() {
                   <h1 className="text-2xl sm:text-3xl font-black text-slate-950 leading-tight">
                     Descubre qué necesita
                     <br />
-                    <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#D45387] to-[#7C3AED]">
+                    <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#D45387] to-[#D7B77A]">
                       mejorar tu negocio
                     </span>
                   </h1>
@@ -517,7 +514,7 @@ export default function Diagnostico() {
             </motion.div>
           )}
 
-          {deliveryStatus&&<p role="status" className="mt-3 text-sm text-slate-600">{deliveryStatus==='prepared_test'?'Diagnóstico de prueba guardado; correo preparado sin enviar.':'Diagnóstico guardado. El correo está en cola; todavía no se ha confirmado su envío.'}</p>}
+
           {/* STEP 2 — RESULTADO COMPLETO */}
           {step === 2 && (
             <motion.div
@@ -541,16 +538,18 @@ export default function Diagnostico() {
                 </div>
               )}
 
+              {deliveryStatus && <p role="status" className="mt-4 rounded-xl border border-pink-100 bg-pink-50 p-3 text-sm text-slate-700">{deliveryStatus === 'prepared_test' ? 'Diagnóstico de prueba guardado. El correo de prueba aún no está confirmado.' : 'Tu diagnóstico está guardado y tu correo está pendiente de confirmación de envío. Revisa también tu bandeja de spam.'}</p>}
+
               <Button
                 variant="outline"
                 className="w-full h-12 text-sm font-semibold border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded-xl mt-6"
                 onClick={handleWhatsApp}
               >
-                <MessageCircle className="h-4 w-4 mr-2" /> Enviar mi resultado por WhatsApp
+                <MessageCircle className="h-4 w-4 mr-2" /> Compartir mi resultado por WhatsApp
               </Button>
 
               <div className="mt-8 pt-6 border-t border-slate-200 text-center">
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#D45387] to-[#7C3AED] flex items-center justify-center mx-auto mb-5">
+                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#D45387] to-[#D7B77A] flex items-center justify-center mx-auto mb-5">
                   <TrendingUp className="h-7 w-7 text-white" />
                 </div>
                 <h2 className="text-xl sm:text-2xl font-black text-slate-950 mb-3">Ahora mira tu negocio completo</h2>
