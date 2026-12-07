@@ -63,10 +63,16 @@ try {
   if(q<10)await page.getByText(`Pregunta ${q+1} de 10`,{exact:true}).waitFor();
  }
  await page.getByPlaceholder('Tu nombre').fill('Prueba local');await page.getByPlaceholder('Tu email').fill('fixture@example.invalid');
- await page.getByRole('button',{name:/Desbloquear mi diagnóstico/}).click();
+ const unlock=page.getByRole('button',{name:/Desbloquear mi diagnóstico/});
+ assert.equal(await unlock.isDisabled(),true);
+ await page.getByPlaceholder('Tu email').press('Enter');
+ assert.equal(leadAttempts,0);
+ await page.getByRole('checkbox',{name:/He leído la política de privacidad/}).check();
+ assert.equal(await unlock.isEnabled(),true);
+ await unlock.click();
  await page.getByRole('alert').filter({hasText:'No pudimos guardar'}).waitFor();assert.equal(await count('Lead'),0);
  failLead=false;await page.getByRole('button',{name:/Desbloquear mi diagnóstico/}).click();
- await page.waitForFunction(()=>window.__metaCalls.some(c=>c[2]==='Lead'));assert.equal(await count('Lead'),1);assert.equal(leadAttempts,2);assert.equal(captureRequests[0].capture_id,captureRequests[1].capture_id);assert.equal(captureRequests[1].attribution.utm_campaign,'fixture-campaign');assert.equal(captureRequests[1].promotional_consent,false);assert.equal(captureRequests[1].answers.sector,'reposteria');assert.equal(captureRequests[1].answers.main_problem,'ventas');assert.equal(captureRequests[1].answers.specific_pain,'clientes');await page.getByText('Diagnóstico de prueba guardado; correo preparado sin enviar.',{exact:true}).waitFor();
+ await page.waitForFunction(()=>window.__metaCalls.some(c=>c[2]==='Lead'));assert.equal(await count('Lead'),1);assert.equal(leadAttempts,2);assert.equal(captureRequests[0].capture_id,captureRequests[1].capture_id);assert.equal(captureRequests[1].attribution.utm_campaign,'fixture-campaign');assert.equal(captureRequests[1].email_requested,true);assert.equal(captureRequests[1].promotional_consent,false);assert.equal(captureRequests[1].answers.sector,'reposteria');assert.equal(captureRequests[1].answers.main_problem,'ventas');assert.equal(captureRequests[1].answers.specific_pain,'clientes');await page.getByText('Diagnóstico de prueba guardado. El correo de prueba aún no está confirmado.',{exact:true}).waitFor();
  await spa('/payment-success?provider=paypal&order_id=FORGED-TEST&plan=monthly');
  await page.getByText('No pudimos validar tu sesión. Inicia sesión nuevamente para continuar.',{exact:true}).waitFor();
  assert.equal(await count('Purchase'),0);assert.equal(await count('StartTrial'),0);

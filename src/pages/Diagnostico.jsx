@@ -8,8 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { supabase } from '@/lib/supabase'
 import { getCeoScoreClassification } from '@/lib/geminiService'
-import { createMetaEventId, trackLead, trackContact, trackCustomEvent } from '@/lib/metaPixel'
-import { ENV_CONFIG } from '@/config/env'
+import { createMetaEventId, trackLead, trackCustomEvent } from '@/lib/metaPixel'
 import { ArrowRight, CheckCircle, XCircle, TrendingUp, Zap, Loader, MessageCircle, Lock } from 'lucide-react'
 
 const SALES_OPTIONS = [
@@ -233,6 +232,7 @@ export default function Diagnostico() {
   const capturedEventId = useRef(null)
   const [captureError, setCaptureError] = useState('')
   const [promotionalConsent,setPromotionalConsent] = useState(false)
+  const [diagnosticConsent,setDiagnosticConsent] = useState(false)
   const [deliveryStatus,setDeliveryStatus] = useState(null)
   const requestId = useRef(globalThis.crypto.randomUUID())
 
@@ -269,7 +269,7 @@ export default function Diagnostico() {
   }
 
   const handleCapture = async () => {
-    if (captureInFlight.current || capturedEventId.current || !lead.name.trim() || !lead.email.trim()) return
+    if (!diagnosticConsent || captureInFlight.current || capturedEventId.current || !lead.name.trim() || !lead.email.trim()) return
     captureInFlight.current = true
     setSaving(true)
     setCaptureError('')
@@ -283,7 +283,7 @@ export default function Diagnostico() {
       try {
         const fingerprint=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(lead.email.trim().toLowerCase()+JSON.stringify(answers))))).map(v=>v.toString(16).padStart(2,'0')).join('')
         try{const pending=JSON.parse(sessionStorage.getItem('ceo_pending_diagnostic')||'null');if(pending?.fingerprint===fingerprint)requestId.current=pending.capture_id;sessionStorage.setItem('ceo_pending_diagnostic',JSON.stringify({fingerprint,capture_id:requestId.current}))}catch{/* Storage optional; in-page retries remain idempotent. */}
-        const response=await fetch('/api/diagnostic',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({capture_id:requestId.current,name:lead.name.trim(),email:lead.email.trim(),answers,attribution:captureAttribution(),email_requested:true,promotional_consent:promotionalConsent,is_test:false})})
+        const response=await fetch('/api/diagnostic',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({capture_id:requestId.current,name:lead.name.trim(),email:lead.email.trim(),answers,attribution:captureAttribution(),email_requested:diagnosticConsent,promotional_consent:promotionalConsent,is_test:false})})
         const saved=await response.json()
         if(!response.ok)error={message:saved.error}
         else {setAnalysis(saved.diagnostic);setDeliveryStatus(saved.delivery_status);try{sessionStorage.setItem(CAPTURE_KEY,saved.capture_id);sessionStorage.removeItem('ceo_pending_diagnostic')}catch{/* optional */}}
@@ -334,19 +334,17 @@ export default function Diagnostico() {
 
   const handleWhatsApp = () => {
     const classification = getCeoScoreClassification(score)
-    const message = `Hola! Hice el diagnóstico CEO Score™ de CEO Rentable OS y obtuve ${score}/100 (${classification}). Quiero mejorar mi negocio 🚀`
-
-    trackContact({
-      content_name: 'diagnostico_whatsapp',
-      ceo_score: score,
-      classification,
-    })
-
-    window.open(
-      `https://wa.me/${ENV_CONFIG.whatsapp.number}?text=${encodeURIComponent(message)}`,
-      '_blank',
-      'noopener,noreferrer'
-    )
+    const profile = analysis?.profile
+    const message = [
+      'Mi diagnóstico CEO Score™ de CEO Rentable OS',
+      `Resultado: ${score}/100 (${classification})`,
+      profile?.sector_label ? `Sector: ${profile.sector_label}` : '',
+      profile?.title ? `Prioridad: ${profile.title}` : '',
+      profile?.summary || '',
+      profile?.first_action ? `Primer paso: ${profile.first_action}` : '',
+      'Haz tu diagnóstico: https://app.ceorentable.com/diagnostico',
+    ].filter(Boolean).join('\n\n')
+    window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer')
   }
 
   const handleTrialCTA = () => {
@@ -384,7 +382,7 @@ export default function Diagnostico() {
                   <h1 className="text-2xl sm:text-3xl font-black text-slate-950 leading-tight">
                     Descubre qué necesita
                     <br />
-                    <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#D45387] to-[#7C3AED]">
+                    <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#D45387] to-[#D7B77A]">
                       mejorar tu negocio
                     </span>
                   </h1>
@@ -498,11 +496,12 @@ export default function Diagnostico() {
                             className="bg-white border-slate-200 text-slate-950 placeholder:text-slate-400 h-12 rounded-xl"
                             onKeyDown={(e) => e.key === 'Enter' && handleCapture()}
                           />
-                          {import.meta.env.VITE_COMMERCIAL_JOURNEY_ENABLED==='true'&&<><p className="text-xs text-slate-600">Al continuar solicitas guardar y recibir tu diagnóstico gratuito por correo. <a href="/privacidad" className="underline">Privacidad</a>.</p><label className="flex items-start gap-2 text-left text-sm text-slate-600"><input type="checkbox" checked={promotionalConsent} onChange={e=>setPromotionalConsent(e.target.checked)}/>Quiero recibir consejos personalizados y una invitación a probar CEO Rentable. Puedo darme de baja en cualquier momento.</label></>}
+                          <label className="flex items-start gap-2 text-left text-sm text-slate-600"><input type="checkbox" required checked={diagnosticConsent} onChange={e=>setDiagnosticConsent(e.target.checked)}/><span>He leído la <a href="/privacidad" className="underline" target="_blank" rel="noopener noreferrer">política de privacidad</a> y autorizo el tratamiento de mis datos para generar y recibir mi diagnóstico gratuito. <strong>(Obligatorio)</strong></span></label>
+                          {import.meta.env.VITE_COMMERCIAL_JOURNEY_ENABLED==='true'&&<label className="flex items-start gap-2 text-left text-sm text-slate-600"><input type="checkbox" checked={promotionalConsent} onChange={e=>setPromotionalConsent(e.target.checked)}/>Deseo recibir también consejos personalizados y ejercicios prácticos gratuitos para mejorar la rentabilidad de mi negocio, así como novedades de CEO Rentable OS™. Podré cancelar las comunicaciones en cualquier momento.</label>}
                           <Button
                             className="w-full h-12 text-base font-bold bg-[#D45387] hover:bg-[#C24578] text-white border-0 rounded-xl"
                             onClick={handleCapture}
-                            disabled={!lead.name.trim() || !lead.email.trim() || saving}
+                            disabled={!diagnosticConsent || !lead.name.trim() || !lead.email.trim() || saving}
                           >
                             {saving ? 'Un momento...' : 'Desbloquear mi diagnóstico'} <ArrowRight className="h-4 w-4 ml-1" />
                           </Button>
@@ -517,7 +516,7 @@ export default function Diagnostico() {
             </motion.div>
           )}
 
-          {deliveryStatus&&<p role="status" className="mt-3 text-sm text-slate-600">{deliveryStatus==='prepared_test'?'Diagnóstico de prueba guardado; correo preparado sin enviar.':'Diagnóstico guardado. El correo está en cola; todavía no se ha confirmado su envío.'}</p>}
+
           {/* STEP 2 — RESULTADO COMPLETO */}
           {step === 2 && (
             <motion.div
@@ -541,16 +540,18 @@ export default function Diagnostico() {
                 </div>
               )}
 
+              {deliveryStatus && <p role="status" className="mt-4 rounded-xl border border-pink-100 bg-pink-50 p-3 text-sm text-slate-700">{deliveryStatus === 'prepared_test' ? 'Diagnóstico de prueba guardado. El correo de prueba aún no está confirmado.' : 'Tu diagnóstico está guardado y tu correo está pendiente de confirmación de envío. Revisa también tu bandeja de spam.'}</p>}
+
               <Button
                 variant="outline"
                 className="w-full h-12 text-sm font-semibold border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded-xl mt-6"
                 onClick={handleWhatsApp}
               >
-                <MessageCircle className="h-4 w-4 mr-2" /> Enviar mi resultado por WhatsApp
+                <MessageCircle className="h-4 w-4 mr-2" /> Compartir mi resultado por WhatsApp
               </Button>
 
               <div className="mt-8 pt-6 border-t border-slate-200 text-center">
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#D45387] to-[#7C3AED] flex items-center justify-center mx-auto mb-5">
+                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#D45387] to-[#D7B77A] flex items-center justify-center mx-auto mb-5">
                   <TrendingUp className="h-7 w-7 text-white" />
                 </div>
                 <h2 className="text-xl sm:text-2xl font-black text-slate-950 mb-3">Ahora mira tu negocio completo</h2>
