@@ -497,7 +497,7 @@ export default function Diagnostico() {
                             onKeyDown={(e) => e.key === 'Enter' && handleCapture()}
                           />
                           <label className="flex items-start gap-2 text-left text-sm text-slate-600"><input type="checkbox" required checked={diagnosticConsent} onChange={e=>setDiagnosticConsent(e.target.checked)}/><span>He leído la <a href="/privacidad" className="underline" target="_blank" rel="noopener noreferrer">política de privacidad</a> y autorizo el tratamiento de mis datos para generar y recibir mi diagnóstico gratuito. <strong>(Obligatorio)</strong></span></label>
-                          {import.meta.env.VITE_COMMERCIAL_JOURNEY_ENABLED==='true'&&<label className="flex items-start gap-2 text-left text-sm text-slate-600"><input type="checkbox" checked={promotionalConsent} onChange={e=>setPromotionalConsent(e.target.checked)}/>Quiero recibir consejos personalizados y una invitación a probar CEO Rentable. Puedo darme de baja en cualquier momento. (Opcional)</label>}
+                          {import.meta.env.VITE_COMMERCIAL_JOURNEY_ENABLED==='true'&&<label className="flex items-start gap-2 text-left text-sm text-slate-600"><input type="checkbox" checked={promotionalConsent} onChange={e=>setPromotionalConsent(e.target.checked)}/>Deseo recibir también consejos personalizados y ejercicios prácticos gratuitos para mejorar la rentabilidad de mi negocio, así como novedades de CEO Rentable OS™. Podré cancelar las comunicaciones en cualquier momento.</label>}
                           <Button
                             className="w-full h-12 text-base font-bold bg-[#D45387] hover:bg-[#C24578] text-white border-0 rounded-xl"
                             onClick={handleCapture}
