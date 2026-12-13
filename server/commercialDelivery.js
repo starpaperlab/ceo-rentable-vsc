@@ -28,6 +28,7 @@ export function crmEnvelope(item, sourceKey) {
     },
   };
 }
+import { diagnosticNurtureEmail } from "./diagnosticNurtureEmail.js";
 import { diagnosticEmail } from "./diagnosticEmailTemplate.js";
 export { diagnosticEmail };
 export async function runCommercialDeliveryBatch({
@@ -41,7 +42,12 @@ export async function runCommercialDeliveryBatch({
   let delivered = 0,
     failed = 0;
   const deadline = Date.now() + 40000;
-  for (const destination of ["crm", "diagnostic_email"])
+  const destinations = ["diagnostic_email", "crm"];
+  if (env.DIAGNOSTIC_NURTURE_ENABLED === "true" && env.DIAGNOSTIC_EMAIL_ENABLED === "true" && Number.isFinite(Date.parse(env.DIAGNOSTIC_EMAIL_NEW_LEADS_FROM))) {
+    const scheduled = await client.rpc("ceo_schedule_diagnostic_nurture", {p_from:env.DIAGNOSTIC_EMAIL_NEW_LEADS_FROM});
+    if (!scheduled.error) destinations.splice(1,0,...[2,4,7,10].map(d=>"diagnostic_day_"+d));
+  }
+  for (const destination of destinations)
     for (let i = 0; i < 3; i++) {
       if (Date.now() > deadline) break;
       const claimed = await client.rpc("ceo_claim_delivery", {
@@ -104,6 +110,20 @@ export async function runCommercialDeliveryBatch({
             throw new Error("CRM_REJECTED");
           status = "delivered";
           provider = ack.lead_id;
+        } else if (destination.startsWith("diagnostic_day_")) {
+          const eligible = await client.rpc("ceo_nurture_eligible",{p_id:j.id,p_token:j.lease_token});
+          if (eligible.error) throw new Error("LEASE_LOST");
+          if (!eligible.data) {status="skipped";code="CONSENT_OR_LIFECYCLE_STOP";}
+          else if (Date.now()-Date.parse(j.available_at)>23*3600000) {status="skipped";code="EMAIL_REVIEW_REQUIRED";}
+          else {
+            const prepared = await client.rpc("ceo_prepare_delivery",{p_id:j.id,p_token:j.lease_token,p_payload:diagnosticNurtureEmail(item.lead,Number(destination.split("_").pop()))});
+            if(prepared.error||!prepared.data) throw new Error("LEASE_LOST");
+            const sent = await sendEmail({...prepared.data,idempotencyKey:"diagnostic-nurture/"+j.id},{env,fetchImpl:(url,init)=>fetchImpl(url,{...init,signal:AbortSignal.timeout(10000)})});
+            if(!sent.ok) throw new Error("EMAIL_HTTP_"+sent.status);
+            provider=sent.body?.messageId||sent.body?.id||sent.body?.data?.id;
+            if(!provider) throw new Error("EMAIL_PROVIDER_FAILED");
+            status="delivered";
+          }
         } else {
           const controlledTest = item.lead.is_test && typeof env.DIAGNOSTIC_TEST_EMAIL_TO === "string" && env.DIAGNOSTIC_TEST_EMAIL_TO.trim().toLowerCase() === item.lead.email.toLowerCase();
           if (item.lead.is_test && !controlledTest) {
